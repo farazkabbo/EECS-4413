@@ -1,4 +1,4 @@
-import { useState } from 'react' 
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom' 
 import { loanQuote, savingsEstimate } from '../api/services.js' 
 import { getVehicle, listVehicles } from '../api/vehicles.js' 
@@ -18,6 +18,11 @@ export default function CalculatorsPage() {
   const [savingsError, setSavingsError] = useState('') 
   const [loanBusy, setLoanBusy] = useState(false) 
   const [savingsBusy, setSavingsBusy] = useState(false) 
+  useEffect(() => {
+    setSelectedId(id ?? '')
+    setLoan(null)
+    setSavings(null)
+  }, [id])
   const { data: vehicles, loading: listLoading, error: listError } = useApi( 
     () => id ? Promise.resolve([]) : listVehicles({}), 
     [id], 

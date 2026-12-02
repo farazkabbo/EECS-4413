@@ -8,11 +8,13 @@ import ca.yorku.eecs4413.fritzev.exception.*;
 import java.math.BigDecimal; 
 import java.time.*; 
 import java.util.*; 
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service; 
+import org.springframework.transaction.annotation.Transactional;
 
-// STUB - M13 Chatbot Service (D1 interface IChat) - Deliverable 3. 
 @Service 
+@Transactional(readOnly = true)
 public class ChatbotServiceImpl implements ChatbotService { 
 
     private final VehicleDAO vehicleDAO; 
@@ -25,7 +27,26 @@ public class ChatbotServiceImpl implements ChatbotService {
 
     @Override 
     public ChatReplyDto sendMessage(String sessionId, String text) { 
-        // TODO(Mohammed): build prompt with catalogue summary, call llmClient.complete(prompt) 
-        throw new NotImplementedYetException("UC-16 ChatbotService.sendMessage is not implemented yet (owner: Mohammed, PB-39)"); 
+        if (text == null || text.isBlank()) throw new BadRequestException("Message is required");
+        String catalog = vehicleDAO.findAll().stream()
+                .filter(vehicle -> vehicle.getStatus() == VehicleStatus.AVAILABLE)
+                .sorted(Comparator.comparing(Vehicle::getId))
+                .map(vehicle -> String.format(Locale.ROOT,
+                        "%s %s %d %s %s, %d km range, %s",
+                        vehicle.getBrand(), vehicle.getModel(), vehicle.getModelYear(),
+                        vehicle.getVehicleCondition(), vehicle.getShape(), vehicle.getRangeKm(),
+                        vehicle.getDealPrice() == null ? vehicle.getPrice() : vehicle.getDealPrice()))
+                .collect(Collectors.joining("\n"));
+        String prompt = """
+                You are the Fritz EV marketplace assistant. Answer clearly and only use the catalogue facts below
+                when discussing inventory. Do not claim to make a booking, purchase, or account change.
+                If the catalogue does not answer the question, direct the customer to the support page.
+
+                Available inventory:
+                %s
+
+                Customer question: %s
+                """.formatted(catalog, text.trim());
+        return new ChatReplyDto(llmClient.complete(prompt), null);
     } 
 } 

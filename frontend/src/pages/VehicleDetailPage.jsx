@@ -6,6 +6,7 @@ import Spinner from '../components/ui/Spinner.jsx'
 import ErrorMessage from '../components/ui/ErrorMessage.jsx' 
 import { formatKm, formatPrice, titleCase, vehicleTitle } from '../utils/format.js' 
 import { addToCart } from '../api/cart.js' 
+import VehicleReviews from '../components/vehicles/VehicleReviews.jsx'
 
 // UC-06 View Vehicle Details. Teammates plug their features in here: 
 export default function VehicleDetailPage() { 
@@ -68,6 +69,7 @@ export default function VehicleDetailPage() {
             </div> 
           ))} 
         </section> 
+        <VehicleReviews vehicleId={v.id} />
       </div> 
       <aside className="space-y-4"> 
         <div className="rounded-xl border border-slate-200 bg-white p-5"> 

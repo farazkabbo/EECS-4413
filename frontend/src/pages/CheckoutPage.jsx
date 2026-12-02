@@ -1,5 +1,213 @@
-import { useEffect, useState } from 'react' 
-import { Link, useNavigate } from 'react-router-dom' 
-import { startCheckout, confirmShipping, placeOrder } from '../api/cart.js' 
-import { formatPrice } from '../utils/format.js' 
-export default function CheckoutPage(){const [state,setState]=useState(null);const[shipping,setShipping]=useState(null);const[card,setCard]=useState({holderName:'',cardNumber:'',expiry:'',cvv:''});const[message,setMessage]=useState('');const[error,setError]=useState('');const[busy,setBusy]=useState(false);const navigate=useNavigate();useEffect(()=>{startCheckout().then(x=>{setState(x);setShipping(x.defaultShipping||{street:'',city:'',province:'ON',country:'Canada',postalCode:'',phone:''})}).catch(e=>setError(e.message))},[]);async function submit(e){e.preventDefault();setBusy(true);setError('');try{await confirmShipping(state.checkoutId,shipping);const result=await placeOrder(state.checkoutId,card);setMessage(result.message);if(result.success) setTimeout(()=>navigate('/'),700)}catch(e){setError(e.message)}finally{setBusy(false);setCard({holderName:'',cardNumber:'',expiry:'',cvv:''})}}if(error&&!state)return <p className="rounded bg-red-50 p-4 text-red-700">{error}</p>;if(!state||!shipping)return <p>Loading checkout…</p>;return <div className="mx-auto max-w-3xl"><h1 className="text-3xl font-bold">Checkout</h1>{message&&<p className={`mt-4 rounded p-4 ${message.startsWith('Order')?'bg-green-50 text-green-700':'bg-red-50 text-red-700'}`}>{message}</p>}{error&&<p className="mt-4 text-red-700">{error}</p>}<div className="mt-6 rounded-xl border bg-white p-5"><h2 className="text-xl font-semibold">Order summary</h2>{state.cart.items.map(i=><div key={i.itemId} className="flex justify-between border-b py-3"><span>{i.title} × {i.quantity}</span><span>{formatPrice(i.lineTotal)}</span></div>)}<p className="mt-4 text-right text-xl font-bold">{formatPrice(state.cart.total)}</p></div><form onSubmit={submit} className="mt-6 space-y-5 rounded-xl border bg-white p-5"><fieldset><legend className="text-xl font-semibold">Shipping</legend><div className="mt-3 grid gap-3 sm:grid-cols-2">{Object.keys(shipping).map(k=><input key={k} required={k!=='phone'} placeholder={k} value={shipping[k]||''} onChange={e=>setShipping({...shipping,[k]:e.target.value})} className="rounded border p-2"/>)}</div></fieldset><fieldset><legend className="text-xl font-semibold">Payment</legend><div className="mt-3 grid gap-3 sm:grid-cols-2"><input required placeholder="Cardholder name" value={card.holderName} onChange={e=>setCard({...card,holderName:e.target.value})} className="rounded border p-2 sm:col-span-2"/><input required inputMode="numeric" pattern="[0-9]{13,19}" placeholder="Card number" value={card.cardNumber} onChange={e=>setCard({...card,cardNumber:e.target.value})} className="rounded border p-2"/><input required placeholder="MM/YY" value={card.expiry} onChange={e=>setCard({...card,expiry:e.target.value})} className="rounded border p-2"/><input required inputMode="numeric" pattern="[0-9]{3,4}" placeholder="CVV" value={card.cvv} onChange={e=>setCard({...card,cvv:e.target.value})} className="rounded border p-2"/></div><p className="mt-2 text-xs text-slate-500">Card details are used for this authorization only and are not stored.</p></fieldset><button disabled={busy||!!message} className="w-full rounded bg-brand py-3 font-semibold text-white disabled:opacity-50">{busy?'Processing…':'Place order'}</button></form><Link className="mt-4 inline-block text-brand underline" to="/cart">Back to cart</Link></div>} 
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { confirmShipping, placeOrder, startCheckout } from '../api/cart.js'
+import { formatPrice } from '../utils/format.js'
+
+const addressFields = [
+  ['street', 'Street address', true],
+  ['city', 'City', true],
+  ['province', 'Province / state', true],
+  ['country', 'Country', false],
+  ['postalCode', 'Postal code', true],
+  ['phone', 'Phone (optional)', false],
+]
+
+const cardFields = {
+  holderName: '',
+  cardNumber: '',
+  expiry: '',
+  cvv: '',
+}
+
+function describeShippingError(error) {
+  const fieldMessages = Object.entries(error.fieldErrors ?? {})
+    .map(([field, message]) => `${field}: ${message}`)
+  return fieldMessages.length
+    ? `${error.message}. ${fieldMessages.join('. ')}`
+    : error.message
+}
+
+export default function CheckoutPage() {
+  const [state, setState] = useState(null)
+  const [shipping, setShipping] = useState(null)
+  const [shippingConfirmed, setShippingConfirmed] = useState(false)
+  const [card, setCard] = useState(cardFields)
+  const [message, setMessage] = useState('')
+  const [shippingError, setShippingError] = useState('')
+  const [paymentError, setPaymentError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    startCheckout()
+      .then((checkout) => {
+        setState(checkout)
+        setShipping(checkout.defaultShipping ?? {
+          street: '',
+          city: '',
+          province: 'ON',
+          country: 'Canada',
+          postalCode: '',
+          phone: '',
+        })
+      })
+      .catch((error) => setShippingError(error.message))
+  }, [])
+
+  function updateShipping(field, value) {
+    setShipping((current) => ({ ...current, [field]: value }))
+    setShippingConfirmed(false)
+    setMessage('')
+    setPaymentError('')
+    setShippingError('')
+  }
+
+  async function submitShipping(event) {
+    event.preventDefault()
+    if (!state || busy) return
+
+    setBusy(true)
+    setShippingError('')
+    setPaymentError('')
+    setMessage('')
+    try {
+      await confirmShipping(state.checkoutId, shipping)
+      setShippingConfirmed(true)
+    } catch (error) {
+      setShippingConfirmed(false)
+      setShippingError(describeShippingError(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submitPayment(event) {
+    event.preventDefault()
+    if (!shippingConfirmed) {
+      setShippingError('Confirm a valid shipping address before continuing to payment.')
+      return
+    }
+    if (!state || busy) return
+
+    setBusy(true)
+    setPaymentError('')
+    setMessage('')
+    try {
+      const result = await placeOrder(state.checkoutId, card)
+      setMessage(result.message)
+      if (result.success) setTimeout(() => navigate('/'), 700)
+    } catch (error) {
+      setPaymentError(error.message)
+    } finally {
+      setBusy(false)
+      setCard(cardFields)
+    }
+  }
+
+  if (shippingError && !state) {
+    return <p role="alert" className="rounded bg-red-50 p-4 text-red-700">{shippingError}</p>
+  }
+  if (!state || !shipping) return <p>Loading checkout…</p>
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <h1 className="text-3xl font-bold">Checkout</h1>
+      {message && (
+        <p role="status" className={`mt-4 rounded p-4 ${
+          message.startsWith('Order') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
+        }`}>{message}</p>
+      )}
+
+      <section className="mt-6 rounded-xl border bg-white p-5">
+        <h2 className="text-xl font-semibold">Order summary</h2>
+        {state.cart.items.map((item) => (
+          <div key={item.itemId} className="flex justify-between border-b py-3">
+            <span>{item.title} × {item.quantity}</span>
+            <span>{formatPrice(item.lineTotal)}</span>
+          </div>
+        ))}
+        <p className="mt-4 text-right text-xl font-bold">{formatPrice(state.cart.total)}</p>
+      </section>
+
+      <form onSubmit={submitShipping} className="mt-6 space-y-4 rounded-xl border bg-white p-5">
+        <fieldset disabled={busy || shippingConfirmed}>
+          <legend className="text-xl font-semibold">Shipping address</legend>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {addressFields.map(([field, label, required]) => (
+              <label key={field} className="grid gap-1 text-sm font-medium">
+                {label}
+                <input
+                  name={field}
+                  required={required}
+                  maxLength={field === 'street' ? 120 : field === 'city' ? 60 : field === 'province' ? 40 : field === 'country' ? 40 : undefined}
+                  value={shipping[field] ?? ''}
+                  onChange={(event) => updateShipping(field, event.target.value)}
+                  className="rounded border p-2"
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {shippingError && (
+          <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">{shippingError}</p>
+        )}
+        {shippingConfirmed ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="status" className="text-sm text-green-700">Shipping address confirmed.</p>
+            <button type="button" onClick={() => setShippingConfirmed(false)}
+                    className="text-sm text-brand underline">Edit address</button>
+          </div>
+        ) : (
+          <button disabled={busy} className="rounded bg-brand px-4 py-3 font-semibold text-white disabled:opacity-50">
+            {busy ? 'Validating address…' : 'Confirm shipping address'}
+          </button>
+        )}
+      </form>
+
+      {shippingConfirmed && (
+        <form onSubmit={submitPayment} className="mt-6 space-y-5 rounded-xl border bg-white p-5">
+          <fieldset>
+            <legend className="text-xl font-semibold">Payment</legend>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-sm font-medium sm:col-span-2">
+                Cardholder name
+                <input required autoComplete="cc-name" value={card.holderName}
+                       onChange={(event) => setCard({ ...card, holderName: event.target.value })}
+                       className="rounded border p-2" />
+              </label>
+              <label className="grid gap-1 text-sm font-medium">
+                Card number
+                <input required inputMode="numeric" autoComplete="cc-number" pattern="[0-9]{13,19}"
+                       value={card.cardNumber}
+                       onChange={(event) => setCard({ ...card, cardNumber: event.target.value })}
+                       className="rounded border p-2" />
+              </label>
+              <label className="grid gap-1 text-sm font-medium">
+                Expiry (MM/YY)
+                <input required autoComplete="cc-exp" placeholder="MM/YY" value={card.expiry}
+                       onChange={(event) => setCard({ ...card, expiry: event.target.value })}
+                       className="rounded border p-2" />
+              </label>
+              <label className="grid gap-1 text-sm font-medium">
+                CVV
+                <input required inputMode="numeric" autoComplete="cc-csc" pattern="[0-9]{3,4}"
+                       value={card.cvv}
+                       onChange={(event) => setCard({ ...card, cvv: event.target.value })}
+                       className="rounded border p-2" />
+              </label>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              Card details are used for this authorization only and are not stored.
+            </p>
+          </fieldset>
+          {paymentError && <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">{paymentError}</p>}
+          <button disabled={busy || !shippingConfirmed}
+                  className="w-full rounded bg-brand py-3 font-semibold text-white disabled:opacity-50">
+            {busy ? 'Processing payment…' : 'Place order'}
+          </button>
+        </form>
+      )}
+      <Link className="mt-4 inline-block text-brand underline" to="/cart">Back to cart</Link>
+    </div>
+  )
+}
