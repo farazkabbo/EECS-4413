@@ -4,6 +4,8 @@ import ca.yorku.eecs4413.fritzev.domain.Vehicle;
 import ca.yorku.eecs4413.fritzev.domain.VehicleStatus; 
 import org.springframework.data.domain.Pageable; 
 import org.springframework.data.jpa.repository.EntityGraph; 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor; 
 import org.springframework.data.jpa.repository.Query; 
 import org.springframework.data.repository.query.Param; 
@@ -18,6 +20,10 @@ public interface VehicleDAO extends JpaRepository<Vehicle, Long>, JpaSpecificati
     @EntityGraph(attributePaths = {"history", "options"}) 
     @Query("select v from Vehicle v where v.id = :id") 
     Optional<Vehicle> findDetailedById(@Param("id") Long id); 
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select v from Vehicle v where v.id = :id")
+    Optional<Vehicle> findByIdForUpdate(@Param("id") Long id);
 
     // Hot deals 
     @Query(""" 

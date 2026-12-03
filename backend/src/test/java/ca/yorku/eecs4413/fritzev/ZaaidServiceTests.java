@@ -87,10 +87,16 @@ class ZaaidServiceTests {
 
     @Test 
     void unverifiedUserCannotSubmitReview() { 
-        UserDAO users = mock(UserDAO.class); VehicleDAO vehicles = mock(VehicleDAO.class); ReviewDAO reviews = mock(ReviewDAO.class); var accounts = mock(ca.yorku.eecs4413.fritzev.service.account.AccountService.class); 
-        when(accounts.isVerifiedOwner(3L)).thenReturn(false); 
-        var service = new ReviewServiceImpl(reviews, vehicles, users, accounts); 
+        UserDAO users = mock(UserDAO.class); VehicleDAO vehicles = mock(VehicleDAO.class);
+        ReviewDAO reviews = mock(ReviewDAO.class); OrderDAO orders = mock(OrderDAO.class);
+        when(vehicles.findById(1L)).thenReturn(Optional.of(new Vehicle()));
+        when(vehicles.existsById(1L)).thenReturn(true);
+        when(reviews.existsByVehicleIdAndUserId(1L, 3L)).thenReturn(false);
+        when(orders.hasCompletedPurchase(3L, 1L, OrderStatus.COMPLETED)).thenReturn(false);
+        var service = new ReviewServiceImpl(reviews, vehicles, users, orders);
         var request = new ReviewRequest(5, 400, "Good", "Easy", "Good", 5, "Nice"); 
-        assertThrows(ForbiddenException.class, () -> service.submitReview(3L, 1L, request)); verifyNoInteractions(vehicles, users, reviews); 
+        assertThrows(ForbiddenException.class, () -> service.submitReview(3L, 1L, request));
+        verifyNoInteractions(users);
+        verify(reviews, never()).save(any());
     } 
 } 

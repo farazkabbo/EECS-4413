@@ -29,8 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc 
 class MohammedSecurityTests { 
 
-    private static final long CAROL = 4L;      // verified EV owner in data.sql 
-    private static final long VEHICLE = 9L;    // not reviewed by carol in the seed data 
+    private static final long CAROL = 2L;      // user with a completed order for this vehicle
+    private static final long VEHICLE = 14L;   // purchased by alice; no seeded review
     private static final String PAYLOAD = "<script>alert('xss')</script><img src=x onerror=alert(1)>"; 
 
     @Autowired MockMvc mvc; 

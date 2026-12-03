@@ -1,54 +1,25 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext.jsx'
-import { getReviews, submitReview } from '../../api/vehicles.js'
+import { getReviewEligibility, getReviews } from '../../api/vehicles.js'
 import { useApi } from '../../hooks/useApi.js'
 import ErrorMessage from '../ui/ErrorMessage.jsx'
 import Spinner from '../ui/Spinner.jsx'
-
-const fieldClass = 'mt-1 w-full rounded-md border border-slate-300 px-3 py-2'
+import ReviewForm from '../reviews/ReviewForm.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
 
 export default function VehicleReviews({ vehicleId }) {
   const { user } = useAuth()
   const [revision, setRevision] = useState(0)
-  const [submitError, setSubmitError] = useState('')
-  const [submitMessage, setSubmitMessage] = useState('')
-  const [busy, setBusy] = useState(false)
   const { data: reviews, loading, error } = useApi(() => getReviews(vehicleId), [vehicleId, revision])
-
-  async function handleSubmit(event) {
-    event.preventDefault()
-    const formElement = event.currentTarget
-    setBusy(true)
-    setSubmitError('')
-    setSubmitMessage('')
-    const form = new FormData(event.currentTarget)
-    const winterRange = form.get('winterRangeKm')
-    try {
-      await submitReview(vehicleId, {
-        rating: Number(form.get('rating')),
-        winterRangeKm: winterRange === '' ? null : Number(winterRange),
-        winterRangeNotes: form.get('winterRangeNotes'),
-        homeChargingNotes: form.get('homeChargingNotes'),
-        softwareUpdateNotes: form.get('softwareUpdateNotes'),
-        overallSatisfaction: Number(form.get('overallSatisfaction')),
-        comment: form.get('comment') || '',
-      })
-      formElement.reset()
-      setSubmitMessage('Your review was submitted.')
-      setRevision((value) => value + 1)
-    } catch (requestError) {
-      setSubmitError(requestError.message)
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { data: eligibility, loading: eligibilityLoading, error: eligibilityError } = useApi(
+    () => user ? getReviewEligibility(vehicleId) : Promise.resolve(null),
+    [vehicleId, user?.id, revision],
+  )
 
   return (
     <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="vehicle-reviews-title">
       <div>
         <h2 id="vehicle-reviews-title" className="text-xl font-semibold">Owner reviews</h2>
-        <p className="text-sm text-slate-600">Only verified owners can submit a review.</p>
+        <p className="text-sm text-slate-600">Customers with a completed purchase of this vehicle can submit a review.</p>
       </div>
 
       {loading && <Spinner />}
@@ -82,47 +53,21 @@ export default function VehicleReviews({ vehicleId }) {
         </ul>
       )}
 
-      {user ? (
-        <form className="space-y-3 border-t border-slate-200 pt-4" onSubmit={handleSubmit}>
-          <h3 className="font-semibold">Write a review</h3>
-          {submitError && <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">{submitError}</p>}
-          {submitMessage && <p role="status" className="rounded bg-green-50 p-3 text-sm text-green-800">{submitMessage}</p>}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm">Vehicle rating
-              <select className={fieldClass} name="rating" defaultValue="5" required>
-                {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} / 5</option>)}
-              </select>
-            </label>
-            <label className="text-sm">Overall satisfaction
-              <select className={fieldClass} name="overallSatisfaction" defaultValue="5" required>
-                {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} / 5</option>)}
-              </select>
-            </label>
-            <label className="text-sm">Winter range (km, optional)
-              <input className={fieldClass} name="winterRangeKm" type="number" min="0" max="2000" />
-            </label>
-            <label className="text-sm">Winter range notes
-              <input className={fieldClass} name="winterRangeNotes" maxLength="500" required />
-            </label>
-            <label className="text-sm">Home charging notes
-              <input className={fieldClass} name="homeChargingNotes" maxLength="500" required />
-            </label>
-            <label className="text-sm">Software update notes
-              <input className={fieldClass} name="softwareUpdateNotes" maxLength="500" required />
-            </label>
-          </div>
-          <label className="block text-sm">Comment (optional)
-            <textarea className={fieldClass} name="comment" rows="3" maxLength="1000" />
-          </label>
-          <button disabled={busy} className="rounded-lg bg-brand px-4 py-2 font-semibold text-white disabled:opacity-50">
-            {busy ? 'Submitting…' : 'Submit review'}
-          </button>
-        </form>
-      ) : (
-        <p className="border-t border-slate-200 pt-4 text-sm text-slate-600">
-          <Link className="text-brand underline" to="/login">Sign in</Link> to submit a review. Reviews are limited to verified owners.
-        </p>
-      )}
+      <div className="border-t border-slate-200 pt-4">
+        {!user ? (
+          <ReviewForm vehicleId={vehicleId} />
+        ) : eligibilityLoading ? (
+          <p role="status" className="text-sm text-slate-600">Checking purchase eligibility…</p>
+        ) : eligibilityError ? (
+          <ErrorMessage error={eligibilityError} />
+        ) : eligibility?.eligible ? (
+          <ReviewForm vehicleId={vehicleId} onSubmitted={() => setRevision((value) => value + 1)} />
+        ) : eligibility?.reason === 'ALREADY_REVIEWED' ? (
+          <p className="text-sm text-slate-600">You have already reviewed this vehicle.</p>
+        ) : (
+          <p className="text-sm text-slate-600">A completed purchase of this vehicle is required to submit a review.</p>
+        )}
+      </div>
     </section>
   )
 }

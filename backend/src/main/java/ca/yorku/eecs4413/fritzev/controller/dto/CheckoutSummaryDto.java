@@ -9,5 +9,5 @@ import ca.yorku.eecs4413.fritzev.domain.*;
 
 // Returned when checkout starts 
 public record CheckoutSummaryDto( 
-        String checkoutId, CartDto cart, AddressDto defaultShipping) { 
+        String checkoutId, CartDto cart, AddressDto defaultShipping, boolean priceChanged) {
 } 

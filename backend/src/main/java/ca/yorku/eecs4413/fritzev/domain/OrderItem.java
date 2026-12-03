@@ -30,6 +30,14 @@ public class OrderItem {
 
     private String optionsSummary; 
 
+    @Column(length = 120)
+    private String vehicleTitleSnapshot;
+
+    private Integer modelYearSnapshot;
+
+    @Column(length = 60)
+    private String trimSnapshot;
+
     public OrderItem() { } 
 
     public Long getId() { return id; } 
@@ -49,4 +57,11 @@ public class OrderItem {
 
     public String getOptionsSummary() { return optionsSummary; } 
     public void setOptionsSummary(String optionsSummary) { this.optionsSummary = optionsSummary; } 
+
+    public String getVehicleTitleSnapshot() { return vehicleTitleSnapshot; }
+    public void setVehicleTitleSnapshot(String vehicleTitleSnapshot) { this.vehicleTitleSnapshot = vehicleTitleSnapshot; }
+    public Integer getModelYearSnapshot() { return modelYearSnapshot; }
+    public void setModelYearSnapshot(Integer modelYearSnapshot) { this.modelYearSnapshot = modelYearSnapshot; }
+    public String getTrimSnapshot() { return trimSnapshot; }
+    public void setTrimSnapshot(String trimSnapshot) { this.trimSnapshot = trimSnapshot; }
 } 

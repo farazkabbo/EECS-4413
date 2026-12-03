@@ -8,6 +8,11 @@ spring:
   sql: 
     init: 
       mode: always        # rebuild + reseed on every start 
+  flyway:
+    enabled: false
+  session:
+    jdbc:
+      initialize-schema: always
   h2: 
     console: 
       enabled: true 

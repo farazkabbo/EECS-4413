@@ -8,6 +8,7 @@
 <p id="message">Loading...</p>
 <ul id="errors"></ul>
 <div id="summary"></div>
+<p id="price-warning" hidden>A vehicle or option price changed. Review the updated total and accept it before confirming shipping.</p>
 <form id="form" hidden>
   <fieldset>
     <legend>Shipping</legend>
@@ -18,6 +19,7 @@
     <input name="postalCode" placeholder="Postal code" required>
     <input name="phone" placeholder="Phone">
   </fieldset>
+  <label id="price-accept-label" hidden><input name="acceptPriceChange" type="checkbox"> I accept the updated total shown above.</label>
   <fieldset>
     <legend>Payment</legend>
     <input name="holderName" placeholder="Cardholder name" required>
@@ -49,6 +51,15 @@
     }
   }
 
+  function showLoginLink() {
+    message.textContent = 'Please ';
+    const link = document.createElement('a');
+    link.href = 'login.html?next=checkout.html';
+    link.textContent = 'sign in';
+    message.append(link, ' to continue to checkout.');
+    errors.replaceChildren();
+  }
+
   function send(method, path, body) {
     return fetch(path, {
       method, credentials: 'include',
@@ -58,11 +69,13 @@
   }
 
   (async () => {
-    csrfToken = (await (await fetch('/api/auth/csrf', { credentials: 'include' })).json()).token;
+    const csrfResponse = await fetch('/api/auth/csrf', { credentials: 'include' });
+    if (!csrfResponse.ok) throw new Error('Could not initialize checkout security.');
+    csrfToken = (await csrfResponse.json()).token;
     const r = await send('POST', '/api/checkout/start');
     if (!r.ok) {
       if (r.status === 401) {
-        message.innerHTML = 'Please <a href="login.html?next=checkout.html">sign in</a> to continue to checkout.';
+        showLoginLink();
       } else {
         const body = await readJson(r);
         showError(body?.message || 'Checkout could not be started.', body?.fieldErrors);
@@ -72,11 +85,16 @@
     checkout = await r.json();
     message.textContent = '';
     summary.textContent = 'Total: ' + money(checkout.cart.total);
+    if (checkout.priceChanged) {
+      document.getElementById('price-warning').hidden = false;
+      document.getElementById('price-accept-label').hidden = false;
+      form.elements.acceptPriceChange.required = true;
+    }
     form.hidden = false;
     if (checkout.defaultShipping) {
       SHIPPING.forEach((k) => { form.elements[k].value = checkout.defaultShipping[k] || ''; });
     }
-  })();
+  })().catch(() => showError('Checkout could not be started. Please refresh and try again.'));
 
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -86,11 +104,13 @@
     try {
       // Step 1: shipping. On any error, stop here and let the customer correct the address.
       const address = Object.fromEntries(SHIPPING.map((k) => [k, d[k]]));
-      const shipping = await send('PUT', '/api/checkout/' + checkout.checkoutId + '/shipping', address);
+      const acceptPriceChange = form.elements.acceptPriceChange.checked;
+      const shipping = await send('PUT', '/api/checkout/' + checkout.checkoutId + '/shipping?acceptPriceChange=' + acceptPriceChange, address);
       if (!shipping.ok) {
         const body = await readJson(shipping);
         showError('Shipping address was not accepted: ' + (body?.message || 'please check it') + '. Correct it and try again.',
                   body?.fieldErrors);
+        CARD.forEach((k) => { form.elements[k].value = ''; });
         return;
       }
 

@@ -15,4 +15,5 @@ export const priceConfiguration = (vehicleId, optionIds) =>
 
 // Reviews (M12) - UC-15 
 export const getReviews = (id) => api(`/api/vehicles/${id}/reviews`) 
+export const getReviewEligibility = (id) => api(`/api/vehicles/${id}/reviews/eligibility`)
 export const submitReview = (id, review) => api(`/api/vehicles/${id}/reviews`, { method: 'POST', body: review }) 

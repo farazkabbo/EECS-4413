@@ -15,6 +15,7 @@
 -- ===================================================================== 
 
 DROP TABLE IF EXISTS visit_events CASCADE; 
+DROP TABLE IF EXISTS checkout_records CASCADE;
 DROP TABLE IF EXISTS test_drive_bookings CASCADE; 
 DROP TABLE IF EXISTS test_drive_slots CASCADE; 
 DROP TABLE IF EXISTS reviews CASCADE; 
@@ -159,6 +160,7 @@ CREATE TABLE orders (
     status             VARCHAR(20)   NOT NULL DEFAULT 'COMPLETED' 
                        CHECK (status IN ('PENDING', 'COMPLETED', 'PAYMENT_FAILED', 'CANCELLED')), 
     total              NUMERIC(12,2) NOT NULL CHECK (total >= 0), 
+    checkout_id        VARCHAR(36) UNIQUE,
     ship_street        VARCHAR(120)  NOT NULL, 
     ship_city          VARCHAR(60)   NOT NULL, 
     ship_province      VARCHAR(40)   NOT NULL, 
@@ -174,8 +176,35 @@ CREATE TABLE order_items (
     vehicle_id       BIGINT        NOT NULL REFERENCES vehicles(id), 
     quantity         INT           NOT NULL CHECK (quantity > 0), 
     unit_price       NUMERIC(10,2) NOT NULL CHECK (unit_price >= 0), 
-    options_summary  VARCHAR(300)   -- e.g. "Pearl White / Black Vegan Leather / 20in Sport" 
+    options_summary  VARCHAR(300),  -- e.g. "Pearl White / Black Vegan Leather / 20in Sport"
+    vehicle_title_snapshot VARCHAR(120),
+    model_year_snapshot INT,
+    trim_snapshot VARCHAR(60)
 ); 
+
+-- Durable checkout state and duplicate-submission guard (M8).
+CREATE TABLE checkout_records (
+    id VARCHAR(36) PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id),
+    cart_id BIGINT NOT NULL REFERENCES carts(id),
+    status VARCHAR(24) NOT NULL CHECK (status IN ('SHIPPING_PENDING','SHIPPING_CONFIRMED','PAYMENT_DECLINED','COMPLETED','EXPIRED')),
+    quoted_total NUMERIC(12,2) NOT NULL CHECK (quoted_total >= 0),
+    quote_fingerprint VARCHAR(64) NOT NULL,
+    price_changed BOOLEAN NOT NULL DEFAULT FALSE,
+    price_accepted BOOLEAN NOT NULL DEFAULT FALSE,
+    ship_street VARCHAR(120),
+    ship_city VARCHAR(60),
+    ship_province VARCHAR(40),
+    ship_country VARCHAR(40),
+    ship_postal_code VARCHAR(12),
+    ship_phone VARCHAR(20),
+    order_id BIGINT UNIQUE REFERENCES orders(id),
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_checkout_records_user_expiry ON checkout_records(user_id, expires_at);
 
 -- --------------------------------------------------------------------- 
 -- Reviews (M12 Review Manager) - UC-15, verified EV owners only 

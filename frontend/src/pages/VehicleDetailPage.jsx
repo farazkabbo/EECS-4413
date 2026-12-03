@@ -29,6 +29,7 @@ export default function VehicleDetailPage() {
     ['Drivetrain', v.drivetrain], ['Seats', v.seats], 
     ...(v.batteryHealthPct != null ? [['Battery health', `${v.batteryHealthPct}%`]] : []), 
   ] 
+  const availableForSale = v.status === 'AVAILABLE' && v.quantity > 0
 
   return ( 
     <div className="grid gap-8 lg:grid-cols-3"> 
@@ -78,7 +79,16 @@ export default function VehicleDetailPage() {
           <p className="mt-1 text-sm text-slate-500"> 
             {v.averageRating ? `${v.averageRating} / 5 from ${v.reviewCount} owner review(s)` : 'No reviews yet'} 
           </p> 
-          <button onClick={add} className="mt-4 w-full rounded-lg bg-brand py-3 font-semibold text-white">Add to cart</button> 
+          <a href="#vehicle-reviews-title" className="mt-1 inline-block text-sm font-medium text-brand underline">
+            Read reviews or write one ↓
+          </a>
+          {availableForSale ? (
+            <button onClick={add} className="mt-4 w-full rounded-lg bg-brand py-3 font-semibold text-white">Add to cart</button>
+          ) : (
+            <p role="status" className="mt-4 rounded bg-slate-100 p-3 text-center font-medium text-slate-600">
+              This vehicle has been sold and is no longer available to purchase.
+            </p>
+          )}
           {cartMessage && <p className="mt-2 text-sm text-slate-600">{cartMessage}</p>} 
           <Link to={`/vehicles/${v.id}/test-drive`} className="mt-2 block w-full rounded-lg border border-brand py-3 text-center font-semibold text-brand"> 
             Book a test drive 

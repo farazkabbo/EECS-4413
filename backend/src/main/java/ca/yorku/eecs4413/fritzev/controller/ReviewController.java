@@ -1,6 +1,7 @@
 package ca.yorku.eecs4413.fritzev.controller; 
 
 import ca.yorku.eecs4413.fritzev.controller.dto.ReviewDto; 
+import ca.yorku.eecs4413.fritzev.controller.dto.ReviewEligibilityDto;
 import ca.yorku.eecs4413.fritzev.controller.dto.ReviewRequest; 
 import ca.yorku.eecs4413.fritzev.service.review.ReviewService; 
 import jakarta.servlet.http.HttpSession; 
@@ -26,6 +27,11 @@ public class ReviewController {
     public List<ReviewDto> list(@PathVariable @Positive Long id) { 
         return reviewService.getReviews(id); 
     } 
+
+    @GetMapping("/eligibility")
+    public ReviewEligibilityDto eligibility(@PathVariable @Positive Long id, HttpSession session) {
+        return reviewService.getEligibility(SessionAuth.requireUser(session), id);
+    }
 
     @PostMapping 
     @ResponseStatus(HttpStatus.CREATED) 

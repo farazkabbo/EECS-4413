@@ -1,6 +1,8 @@
 package ca.yorku.eecs4413.fritzev;
 
 import ca.yorku.eecs4413.fritzev.controller.SessionAuth;
+import ca.yorku.eecs4413.fritzev.dao.ReviewDAO;
+import org.junit.jupiter.api.AfterEach;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +26,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RonakApiTests {
 
     @Autowired MockMvc mvc;
+    @Autowired ReviewDAO reviewDAO;
+
+    @AfterEach
+    void removeReviewFixture() {
+        reviewDAO.findByVehicleIdOrderByCreatedAtDesc(14L).stream()
+                .filter(review -> review.getUser().getId().equals(2L))
+                .forEach(reviewDAO::delete);
+    }
 
     @Test
     @DisplayName("UC-11 free slots exclude already-booked slots")
@@ -131,15 +141,15 @@ class RonakApiTests {
         String review = "{\"rating\":4,\"winterRangeKm\":300,\"winterRangeNotes\":\"ok\","
                 + "\"homeChargingNotes\":\"L2\",\"softwareUpdateNotes\":\"ok\","
                 + "\"overallSatisfaction\":4,\"comment\":\"Good\"}";
-        MockHttpSession alice = session(2L, "CUSTOMER");   // verified owner
-        mvc.perform(post("/api/vehicles/7/reviews").session(alice).with(csrf())
+        MockHttpSession alice = session(2L, "CUSTOMER");   // completed purchaser of vehicle 14
+        mvc.perform(post("/api/vehicles/14/reviews").session(alice).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(review))
                 .andExpect(status().isCreated());
-        mvc.perform(post("/api/vehicles/7/reviews").session(alice).with(csrf())
+        mvc.perform(post("/api/vehicles/14/reviews").session(alice).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(review))
                 .andExpect(status().isConflict());
         MockHttpSession bob = session(3L, "CUSTOMER");     // not a verified owner
-        mvc.perform(post("/api/vehicles/7/reviews").session(bob).with(csrf())
+        mvc.perform(post("/api/vehicles/14/reviews").session(bob).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(review))
                 .andExpect(status().isForbidden());
     }
