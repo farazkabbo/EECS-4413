@@ -3,6 +3,8 @@
 Web store for new and pre-owned electric vehicles.
 Team: Tamjeed, Zaaid, Mohammed, Ronak.
 
+Live site: https://fritz-ev-web.onrender.com | API: https://fritz-ev-api.onrender.com | Design: [Figma](https://www.figma.com/design/qcv0daGnau3Luha1300vS5)
+
 | Layer | Tech |
 |---|---|
 | Back end | Java 21, Spring Boot 4.1 (Spring Web MVC, Spring Data JPA, Spring Security, Bean Validation), Maven wrapper |
@@ -32,6 +34,7 @@ The back end starts an in-memory database and loads `schema.sql` and `data.sql` 
 * Basic D2 pages (plain HTML): http://localhost:8080/
 * H2 console: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:fritzev`, user `sa`, no password)
 * Health check: http://localhost:8080/actuator/health
+* Cloud: the free Render tier sleeps after about 15 minutes idle, so open the site once before a demo (first load takes 30 to 60 s).
 
 Demo accounts:
 
@@ -41,6 +44,8 @@ Demo accounts:
 | `alice` | `Password123!` | verified EV owner, can write reviews |
 | `bob` | `Password123!` | **not** verified, used for the review rejection test |
 | `carol` | `Password123!` | verified EV owner |
+
+Mock payment (for demos): attempts 1 and 2 are approved, the 3rd is denied ("Credit Card Authorization Failed."), then the pattern repeats. A denied payment leaves the cart, stock and orders unchanged.
 
 To run against Supabase instead of H2, see [docs/deployment.md](docs/deployment.md).
 
@@ -53,20 +58,21 @@ To run against Supabase instead of H2, see [docs/deployment.md](docs/deployment.
 cd backend && ./mvnw test
 ```
 
-Test classes: `MohammedApiTests` (catalogue, SQL injection, admin guard), `TamjeedCatalogTests`
-(filters, compare, configurator, loan, savings), `ZaaidIntegrationTests` / `ZaaidServiceTests`
-(cart, checkout, reviews, accounts), `RonakApiTests` (test drives, double booking, event
-tracking, admin-only reports and dashboard).
+Test classes: `MohammedApiTests` (catalogue, SQL injection, admin guard), `MohammedSecurityTests` (XSS payloads),
+`TamjeedCatalogTests` (filters, compare, configurator, loan, savings), `CatalogSeedSqlTests`,
+`ZaaidIntegrationTests` / `ZaaidServiceTests` (cart, checkout, reviews, accounts, payment sequence),
+`RonakApiTests` (test drives, double booking, event tracking, admin-only reports and dashboard).
 
-**Curl script** (needs the back end running on a freshly started server, because it books a slot):
+**Curl scripts** (need the back end running on a freshly started server, because they book a slot):
 
 ```bash
 cd backend && ./mvnw spring-boot:run        # terminal 1
-bash tests/curl/api-tests.sh                # terminal 2
-BASE_URL=https://<deployed-api> bash tests/curl/api-tests.sh   # against the cloud deployment
+bash tests/curl/api-tests.sh                # terminal 2: status codes
+bash tests/curl/verify-values.sh            # terminal 2: response values
+BASE_URL=https://fritz-ev-api.onrender.com bash tests/curl/api-tests.sh   # against the cloud deployment
 ```
 
-The script prints PASS/FAIL per request and exits non-zero if anything fails.
+The scripts print PASS/FAIL per request and exit non-zero if anything fails. Front end check: `cd frontend && npm run build`.
 
 ## Repository layout
 
@@ -82,12 +88,13 @@ backend/                                  Spring Boot REST API
     dao/               M17 Data Access Layer (Spring Data JPA repositories)
     domain/            JPA entities + enums (shared domain model)
     exception/         error types + GlobalExceptionHandler (every error -> JSON)
-    config/            CORS, BCrypt password encoder
+    config/            CORS, BCrypt password encoder, Spring Security (CSRF)
   src/main/resources/
     schema.sql         M18 tables (portable: PostgreSQL + H2)
     data.sql           seed data
     application*.yml   dev (H2) and supabase profiles
     static/            D2 plain-HTML pages (no CSS)
+    templates/         D2 Thymeleaf pages (catalogue, compare, configure, loan, savings)
   src/test/java/       JUnit tests
   Dockerfile
 frontend/                                 React + Tailwind (D3 UI)
@@ -95,7 +102,8 @@ frontend/                                 React + Tailwind (D3 UI)
   src/pages/           one page per route (stubs show the owner)
   src/components/      layout/, ui/, vehicles/
   src/context/         AuthContext (signed-in user)
-tests/curl/            curl test script       tests/postman/  Postman collection
+  src/hooks/           useApi (loading and error state)
+tests/curl/            curl test scripts       tests/postman/  Postman collection
 docs/                  deployment guide, AI-use log
 render.yaml            Render Blueprint for the API
 frontend/vercel.json   Vercel config for the front end (proxies /api to Render)
@@ -110,17 +118,17 @@ frontend/vercel.json   Vercel config for the front end (proxies /api to Render)
 5. Never return JPA entities from a controller. Map them to a DTO, because lazy relations break JSON serialisation.
 6. Schema changes go in `schema.sql` **and** the entity (Hibernate checks they match on start-up). Seed data goes in `data.sql`.
 7. Add your curl checks to `tests/curl/api-tests.sh` and JUnit tests to `backend/src/test/java`.
-8. Work on a branch (`feature/<name>-<thing>`) and open a PR. Run `./mvnw test` before you push.
+8. Work on a branch (`feature/<name>-<thing>`) and open a PR. Run `./mvnw test` and `npm run build` before you push.
 9. If AI wrote any code, log it in [docs/ai-usage-log.md](docs/ai-usage-log.md). The repository records the written 30% course rule and the separate instructor exception reported by the student, pending authentic evidence.
 
-## Who owns what (D2)
+## Who owns what
 
 | Owner | Back end | Front end |
 |---|---|---|
-| **Mohammed** | Stack, repo, schema + seed data, DAOs, REST controllers + validation, hot deals, deployment. LLM chatbot in D3 | Hot deals pages |
-| **Zaaid** | `AccountServiceImpl`, `CartServiceImpl`, `CheckoutServiceImpl`, `MockPaymentGateway`, `ReviewServiceImpl.submitReview` | Login, register, cart, checkout pages, `AuthContext` |
-| **Tamjeed** | `ConfiguratorServiceImpl`, `FinanceServiceImpl` (loan + UC-20), `CatalogServiceImpl.compareVehicles`. Recommendations in D3 | Catalogue, details, compare, calculators pages |
-| **Ronak** | `TestDriveServiceImpl`, `AnalyticsServiceImpl` (reports + dashboard), curl/Postman tests, README test section | Test-drive and admin pages |
+| **Mohammed** | Stack, repo, schema + seed data, DAOs, REST controllers + validation, hot deals, deployment. LLM chatbot in D3 | Hot deals pages, chat widget |
+| **Zaaid** | `AccountServiceImpl`, `CartServiceImpl`, `CheckoutServiceImpl`, `MockPaymentGateway`, `ReviewServiceImpl.submitReview` | Login, register, cart, checkout pages, review form, `AuthContext` |
+| **Tamjeed** | `ConfiguratorServiceImpl`, `FinanceServiceImpl` (loan + UC-20), `CatalogServiceImpl.compareVehicles`. Recommendations in D3 | Catalogue, details, compare, calculators, recommendations pages |
+| **Ronak** | `TestDriveServiceImpl`, `AnalyticsServiceImpl` (reports + dashboard), curl/Postman tests, README test section | Test-drive and admin dashboard pages |
 
 ## API overview
 
@@ -133,14 +141,14 @@ frontend/vercel.json   Vercel config for the front end (proxies /api to Render)
 | GET | `/api/vehicles/{id}/options`, POST `/api/vehicles/{id}/configuration` | 08 | done |
 | POST | `/api/calculators/loan` | 09 | done |
 | POST | `/api/vehicles/{id}/savings` | 20 | done |
-| POST | `/api/recommendations` | 10 | stub (D3) |
-| GET | `/api/vehicles/{id}/test-drive-slots?type&date`, POST/DELETE `/api/test-drives` | 11 | stub |
+| POST | `/api/recommendations` | 10 | stub (D3, in progress) |
+| GET | `/api/vehicles/{id}/test-drive-slots?type&date`, POST/DELETE `/api/test-drives`, GET `/api/test-drives/mine` | 11 | implemented |
 | GET / POST / PATCH / DELETE | `/api/cart`, `/api/cart/items/{itemId}` | 12, 13 | implemented |
 | POST | `/api/checkout/start`, PUT `/{id}/shipping`, POST `/{id}/place-order` | 14 | implemented |
 | GET / POST | `/api/vehicles/{id}/reviews` | 15 | implemented |
 | POST | `/api/auth/register`, `/login`, `/logout`, GET `/api/auth/me`, GET `/api/auth/csrf` | 01-03 | implemented |
-| POST | `/api/chat` | 16 | stub (D3) |
-| POST | `/api/events` | 18 | stub |
-| GET | `/api/admin/reports/sales`, `/usage`, `/api/admin/dashboard` | 17-19 | stub (admin guard done) |
+| POST | `/api/chat` | 16 | stub (D3, in progress) |
+| POST | `/api/events` | 18 | implemented |
+| GET | `/api/admin/reports/sales`, `/usage`, `/api/admin/dashboard` | 17-19 | implemented (admin only) |
 
 Errors always come back as `{"status","error","message","path","fieldErrors"}`.
