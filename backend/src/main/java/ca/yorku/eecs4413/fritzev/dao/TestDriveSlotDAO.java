@@ -22,4 +22,8 @@ public interface TestDriveSlotDAO extends JpaRepository<TestDriveSlot, Long> {
                                       @Param("type") DriveType type, 
                                       @Param("from") LocalDateTime from, 
                                       @Param("to") LocalDateTime to); 
+
+    // True if the vehicle already has any slot of this type in [from, to), booked or not. 
+    boolean existsByVehicleIdAndDriveTypeAndSlotStartGreaterThanEqualAndSlotStartLessThan( 
+            Long vehicleId, DriveType driveType, LocalDateTime from, LocalDateTime to); 
 } 
