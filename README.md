@@ -10,7 +10,7 @@ Live site: https://fritz-ev-web.onrender.com | API: https://fritz-ev-api.onrende
 | Back end | Java 21, Spring Boot 4.1 (Spring Web MVC, Spring Data JPA, Spring Security, Bean Validation), Maven wrapper |
 | Database | Supabase (PostgreSQL) in the cloud, H2 in-memory (PostgreSQL mode) locally, no setup needed |
 | Front end | React 19 + Vite + Tailwind CSS 4 (`frontend/`). D2's no-CSS pages are in `backend/src/main/resources/static/` |
-| Deployment | Docker + Render (API and static site), Supabase for the database. See [docs/deployment.md](docs/deployment.md) |
+| Deployment | Vercel (React front end, proxies /api), Docker on Render (API), Supabase (database). See [docs/deployment.md](docs/deployment.md) |
 
 ## Run it locally
 
@@ -105,7 +105,8 @@ frontend/                                 React + Tailwind (D3 UI)
   src/hooks/           useApi (loading and error state)
 tests/curl/            curl test scripts       tests/postman/  Postman collection
 docs/                  deployment guide, AI-use log
-render.yaml            one-click cloud deployment (Render Blueprint)
+render.yaml            Render Blueprint for the API
+frontend/vercel.json   Vercel config for the front end (proxies /api to Render)
 ```
 
 ## How to add a feature (everyone)
