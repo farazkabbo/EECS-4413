@@ -29,13 +29,15 @@ public class AccountServiceImpl implements AccountService {
     @Override 
     @Transactional 
     public UserDto register(RegisterRequest request) { 
+        String username = request.username().strip().toLowerCase(Locale.ROOT);
+        String email = request.email().strip().toLowerCase(Locale.ROOT);
         // Roles and owner status are assigned here instead of trusting values from the browser. 
-        if (userDAO.existsByUsername(request.username()) || userDAO.existsByEmail(request.email())) { 
+        if (userDAO.existsByUsername(username) || userDAO.existsByEmail(email)) {
             throw new ConflictException("Username or email is already registered"); 
         } 
         User user = new User(); 
-        user.setUsername(request.username()); 
-        user.setEmail(request.email()); 
+        user.setUsername(username);
+        user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.password())); 
         user.setFirstName(request.firstName()); 
         user.setLastName(request.lastName()); 
@@ -50,7 +52,7 @@ public class AccountServiceImpl implements AccountService {
     @Override 
     public User signIn(LoginRequest request) { 
         // Keep the error deliberately generic so callers cannot discover which usernames exist. 
-        User user = userDAO.findByUsername(request.username()).orElse(null); 
+        User user = userDAO.findByUsername(request.username().strip().toLowerCase(Locale.ROOT)).orElse(null);
         if (user == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) { 
             throw new UnauthorizedException("Invalid username or password"); 
         } 

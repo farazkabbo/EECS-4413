@@ -16,7 +16,7 @@ public interface CheckoutService {
     CheckoutSummaryDto startCheckout(Long userId, String sessionToken); 
 
     // UC-14 
-    void confirmShipping(Long userId, String checkoutId, AddressDto address); 
+    void confirmShipping(Long userId, String checkoutId, AddressDto address, boolean acceptPriceChange);
 
     // UC-14 
     OrderResultDto placeOrder(Long userId, String checkoutId, CardInfo card); 

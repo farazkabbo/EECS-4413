@@ -53,6 +53,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, e.getMessage(), r, null); 
     } 
 
+    @ExceptionHandler(PaymentUnavailableException.class)
+    ResponseEntity<ApiError> paymentUnavailable(PaymentUnavailableException e, HttpServletRequest r) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), r, null);
+    }
+
     @ExceptionHandler(NotImplementedYetException.class) 
     ResponseEntity<ApiError> notImplemented(NotImplementedYetException e, HttpServletRequest r) { 
         return build(HttpStatus.NOT_IMPLEMENTED, e.getMessage(), r, null); 
@@ -115,7 +120,7 @@ public class GlobalExceptionHandler {
     // A UNIQUE / CHECK / FK constraint in schema.sql rejected the write, maps to 409. 
     @ExceptionHandler(DataIntegrityViolationException.class) 
     ResponseEntity<ApiError> integrity(DataIntegrityViolationException e, HttpServletRequest r) { 
-        log.warn("Constraint violation on {}: {}", r.getRequestURI(), e.getMostSpecificCause().getMessage()); 
+        log.warn("Constraint violation on {} ({})", r.getRequestURI(), e.getClass().getSimpleName());
         return build(HttpStatus.CONFLICT, "The request conflicts with existing data", r, null); 
     } 
 

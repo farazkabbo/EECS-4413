@@ -31,6 +31,7 @@ public final class SessionAuth {
     // UC-03 
     public static void signOut(HttpSession session) { 
         if (session != null) session.invalidate(); 
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
     } 
 
     // The signed-in user's id, or null for an anonymous visitor. 

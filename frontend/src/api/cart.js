@@ -10,7 +10,9 @@ export const removeCartItem = (itemId) => api(`/api/cart/items/${itemId}`, { met
 
 // Checkout (M8) - UC-14 
 export const startCheckout = () => api('/api/checkout/start', { method: 'POST' }) 
-export const confirmShipping = (checkoutId, address) => 
-  api(`/api/checkout/${checkoutId}/shipping`, { method: 'PUT', body: address }) 
+export const confirmShipping = (checkoutId, address, acceptPriceChange = false) =>
+  api(`/api/checkout/${checkoutId}/shipping`, {
+    method: 'PUT', body: address, params: { acceptPriceChange },
+  })
 export const placeOrder = (checkoutId, card) => 
   api(`/api/checkout/${checkoutId}/place-order`, { method: 'POST', body: { card } }) 

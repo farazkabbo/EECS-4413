@@ -33,8 +33,10 @@ public class CheckoutController {
     @PutMapping("/{checkoutId}/shipping") 
     @ResponseStatus(HttpStatus.NO_CONTENT) 
     public void shipping(@PathVariable @NotBlank @Size(max = 64) String checkoutId, 
-                         @Valid @RequestBody AddressDto address, HttpSession session) { 
-        checkoutService.confirmShipping(SessionAuth.requireUser(session), checkoutId, address); 
+                         @Valid @RequestBody AddressDto address,
+                         @RequestParam(defaultValue = "false") boolean acceptPriceChange,
+                         HttpSession session) {
+        checkoutService.confirmShipping(SessionAuth.requireUser(session), checkoutId, address, acceptPriceChange);
     } 
 
     // 200 with "Order Successfully Completed." or 402 with "Credit Card Authorization Failed." 

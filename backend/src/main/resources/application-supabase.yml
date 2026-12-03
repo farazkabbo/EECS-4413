@@ -12,9 +12,22 @@ spring:
       maximum-pool-size: ${DB_POOL_SIZE:5}   # Supabase free tier has a small connection limit 
   sql: 
     init: 
-      # "never" keeps cloud data between restarts. Set DB_INIT_MODE=always 
-      # ONCE to drop, recreate and reseed every table. 
+      # Keep SQL initialization disabled in cloud. Flyway owns reviewed schema changes;
+      # schema.sql is destructive and must never be run against a populated database.
       mode: ${DB_INIT_MODE:never} 
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 1
+    validate-on-migrate: true
+  session:
+    jdbc:
+      initialize-schema: never
+
+fritzev:
+  checkout:
+    # No live provider is configured; cloud checkout stays unavailable by default.
+    enabled: ${CHECKOUT_ENABLED:false}
 
 server: 
   # Behind the cloud host's HTTPS proxy: trust X-Forwarded-* so redirects/cookies use https. 

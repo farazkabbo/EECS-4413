@@ -25,6 +25,9 @@ public class Order {
 
     private BigDecimal total; 
 
+    @Column(name = "checkout_id", unique = true, length = 36)
+    private String checkoutId;
+
     private String shipStreet; 
 
     private String shipCity; 
@@ -54,6 +57,9 @@ public class Order {
 
     public BigDecimal getTotal() { return total; } 
     public void setTotal(BigDecimal total) { this.total = total; } 
+
+    public String getCheckoutId() { return checkoutId; }
+    public void setCheckoutId(String checkoutId) { this.checkoutId = checkoutId; }
 
     public String getShipStreet() { return shipStreet; } 
     public void setShipStreet(String shipStreet) { this.shipStreet = shipStreet; } 

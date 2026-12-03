@@ -25,9 +25,12 @@ export default function Navbar() {
         <div className="ml-auto flex items-center gap-2"> 
           <NavLink to="/cart" className={linkClass}>Cart</NavLink> 
           {user ? ( 
-            <button onClick={logout} className="rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"> 
-              Sign out ({user.username}) 
-            </button> 
+            <>
+              <NavLink to="/orders" className={linkClass}>My purchases</NavLink>
+              <button onClick={logout} className="rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
+                Sign out ({user.username})
+              </button>
+            </>
           ) : ( 
             <NavLink to="/login" className={linkClass}>Sign in</NavLink> 
           )} 

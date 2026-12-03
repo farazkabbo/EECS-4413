@@ -10,5 +10,5 @@ import ca.yorku.eecs4413.fritzev.domain.*;
 // One line of the cart. 
 public record CartLineDto( 
         Long itemId, Long vehicleId, String title, List<String> options, int quantity, 
-        BigDecimal unitPrice, BigDecimal lineTotal) { 
+        BigDecimal unitPrice, BigDecimal lineTotal, boolean priceChanged, boolean available) {
 } 

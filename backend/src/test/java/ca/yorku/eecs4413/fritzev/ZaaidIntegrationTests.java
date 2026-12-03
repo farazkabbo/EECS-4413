@@ -50,9 +50,14 @@ class ZaaidIntegrationTests {
         vehicle.setQuantity(2); 
         vehicle.setStatus(VehicleStatus.AVAILABLE); 
         vehicleDAO.saveAndFlush(vehicle); 
+        Vehicle model3 = vehicleDAO.findById(1L).orElseThrow();
+        model3.setPrice(new java.math.BigDecimal("54990.00"));
+        vehicleDAO.saveAndFlush(model3);
         reviewDAO.findAll().stream() 
-                .filter(review -> review.getVehicle().getId().equals(5L) 
-                        && review.getUser().getId().equals(4L)) 
+                .filter(review -> (review.getVehicle().getId().equals(5L)
+                        && review.getUser().getId().equals(4L))
+                        || (review.getVehicle().getId().equals(14L)
+                        && review.getUser().getId().equals(2L)))
                 .forEach(reviewDAO::delete); 
         reviewDAO.flush(); 
     } 
@@ -104,6 +109,7 @@ class ZaaidIntegrationTests {
 
     @Test 
     void duplicateCheckoutSubmissionCreatesOnlyOneOrder() throws Exception { 
+        mvc.perform(get("/api/orders/mine")).andExpect(status().isUnauthorized());
         MockHttpSession session = signedInSession(2L, "CUSTOMER"); 
         addVehicle(session, 5L, 1); 
         String checkoutId = startCheckout(session); 
@@ -114,7 +120,13 @@ class ZaaidIntegrationTests {
                         .with(SecurityMockMvcRequestPostProcessors.csrf()) 
                         .contentType(MediaType.APPLICATION_JSON).content(card())) 
                 .andExpect(status().isOk()) 
-                .andExpect(jsonPath("$.message").value("Order Successfully Completed.")); 
+                .andExpect(jsonPath("$.message").value("Order Successfully Completed."))
+                .andExpect(jsonPath("$.orderId").isNumber());
+        mvc.perform(get("/api/orders/mine").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].items[0].vehicleId").value(5))
+                .andExpect(jsonPath("$[0].items[0].title").value("Kia EV6"))
+                .andExpect(jsonPath("$[0].items[0].quantity").value(1));
         mvc.perform(post("/api/checkout/{id}/place-order", checkoutId).session(session) 
                         .with(SecurityMockMvcRequestPostProcessors.csrf()) 
                         .contentType(MediaType.APPLICATION_JSON).content(card())) 
@@ -123,24 +135,59 @@ class ZaaidIntegrationTests {
         assertEquals(ordersBefore + 1, orderDAO.count()); 
     } 
 
+    @Test
+    void changedVehiclePriceRequiresExplicitCustomerAcceptance() throws Exception {
+        MockHttpSession session = signedInSession(2L, "CUSTOMER");
+        addVehicle(session, 1L, 1);
+        Vehicle model3 = vehicleDAO.findById(1L).orElseThrow();
+        model3.setPrice(new java.math.BigDecimal("55990.00"));
+        vehicleDAO.saveAndFlush(model3);
+
+        String body = mvc.perform(post("/api/checkout/start").session(session)
+                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.priceChanged").value(true))
+                .andExpect(jsonPath("$.cart.total").value(55990.00))
+                .andReturn().getResponse().getContentAsString();
+        String checkoutId = body.replaceAll(".*\\\"checkoutId\\\":\\\"([^\\\"]+)\\\".*", "$1");
+        String address = "{\"street\":\"1 Main St\",\"city\":\"Toronto\",\"province\":\"ON\","
+                + "\"country\":\"Canada\",\"postalCode\":\"M3J 1P3\",\"phone\":\"416-555-0101\"}";
+
+        mvc.perform(put("/api/checkout/{id}/shipping", checkoutId).session(session)
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(address))
+                .andExpect(status().isConflict());
+        mvc.perform(put("/api/checkout/{id}/shipping", checkoutId).queryParam("acceptPriceChange", "true")
+                        .session(session).with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(address))
+                .andExpect(status().isNoContent());
+    }
+
     @Test 
-    void verifiedOwnerCanReviewOnceAndDuplicateIsRejected() throws Exception { 
-        MockHttpSession verified = signedInSession(4L, "CUSTOMER"); 
+    void completedPurchaseForVehicleCanReviewOnceAndDuplicateIsRejected() throws Exception {
+        MockHttpSession purchaser = signedInSession(2L, "CUSTOMER");
         String review = "{\"rating\":5,\"winterRangeKm\":400,\"winterRangeNotes\":\"Strong range\"," 
                 + "\"homeChargingNotes\":\"Level 2 overnight\",\"softwareUpdateNotes\":\"Regular OTA\"," 
                 + "\"overallSatisfaction\":5,\"comment\":\"Excellent EV\"}"; 
 
-        mvc.perform(post("/api/vehicles/5/reviews").session(verified) 
+        mvc.perform(get("/api/vehicles/14/reviews/eligibility").session(purchaser))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.eligible").value(true))
+                .andExpect(jsonPath("$.reason").value("ELIGIBLE"));
+
+        mvc.perform(post("/api/vehicles/14/reviews").session(purchaser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf()) 
                         .contentType(MediaType.APPLICATION_JSON).content(review)) 
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.vehicleId").value(5)); 
-        mvc.perform(post("/api/vehicles/5/reviews").session(verified) 
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.vehicleId").value(14));
+        mvc.perform(post("/api/vehicles/14/reviews").session(purchaser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf()) 
                         .contentType(MediaType.APPLICATION_JSON).content(review)) 
                 .andExpect(status().isConflict()); 
 
-        MockHttpSession unverified = signedInSession(3L, "CUSTOMER"); 
-        mvc.perform(post("/api/vehicles/6/reviews").session(unverified) 
+        MockHttpSession nonPurchaser = signedInSession(3L, "CUSTOMER");
+        mvc.perform(get("/api/vehicles/1/reviews/eligibility").session(nonPurchaser))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.eligible").value(false))
+                .andExpect(jsonPath("$.reason").value("ORDER_REQUIRED"));
+        mvc.perform(post("/api/vehicles/1/reviews").session(nonPurchaser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf()) 
                         .contentType(MediaType.APPLICATION_JSON).content(review)) 
                 .andExpect(status().isForbidden()); 

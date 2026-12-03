@@ -11,6 +11,7 @@ import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx' 
 import CartPage from './pages/CartPage.jsx' 
 import CheckoutPage from './pages/CheckoutPage.jsx' 
+import OrdersPage from './pages/OrdersPage.jsx'
 import TestDrivePage from './pages/TestDrivePage.jsx' 
 import RecommendationsPage from './pages/RecommendationsPage.jsx' 
 import AdminDashboardPage from './pages/admin/AdminDashboardPage.jsx' 
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="register" element={<RegisterPage />} /> 
         <Route path="cart" element={<CartPage />} /> 
         <Route path="checkout" element={<CheckoutPage />} /> 
+        <Route path="orders" element={<OrdersPage />} />
         <Route path="admin" element={<AdminDashboardPage />} /> 
         <Route path="*" element={<NotFoundPage />} /> 
       </Route> 
