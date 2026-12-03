@@ -14,6 +14,7 @@
 --    the SQL editor (or start the app once with DB_INIT_MODE=always). 
 -- ===================================================================== 
 
+DROP TABLE IF EXISTS payment_attempt_counter CASCADE;
 DROP TABLE IF EXISTS visit_events CASCADE; 
 DROP TABLE IF EXISTS checkout_records CASCADE;
 DROP TABLE IF EXISTS test_drive_bookings CASCADE; 

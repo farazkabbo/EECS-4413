@@ -47,12 +47,12 @@ export default function ChatWidget() {
           <div className="flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">
             {messages.length === 0 && (
               <p className="rounded-lg bg-slate-100 p-3 text-sm text-slate-700">
-                Hi! Ask me about available vehicles. This chat uses the project API; a hosted LLM provider is not connected.
+                Hi! I'm the Fritz EV assistant. Ask me about our vehicles, prices, range, test drives or charging. I answer from the current catalogue.
               </p>
             )}
             {messages.map((item, index) => (
               <div key={`${index}-${item.role}`} className={`max-w-[90%] rounded-lg p-3 text-sm ${item.role === 'user' ? 'ml-auto bg-blue-50 text-slate-800' : 'bg-slate-100 text-slate-800'}`}>
-                <p>{item.text}</p>
+                <p className="whitespace-pre-line">{item.text}</p>
                 {item.linkUrl && <a className="mt-2 block text-brand underline" href={item.linkUrl}>Learn more</a>}
               </div>
             ))}

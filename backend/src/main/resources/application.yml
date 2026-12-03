@@ -48,6 +48,13 @@ app:
 
 fritzev: 
   grid-co2-kg-per-kwh: ${GRID_CO2_KG_PER_KWH:0.03} 
+  payment:
+    # mock = the course's deterministic mock gateway (approve, approve, deny); none = every payment fails
+    provider: ${PAYMENT_PROVIDER:mock}
+  llm:
+    # Chatbot (M16). With no key the offline stub answers; the key is a secret and only ever set in the host's dashboard.
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${LLM_MODEL:claude-opus-5-5}
 
 management: 
   endpoints: 
