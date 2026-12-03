@@ -99,4 +99,39 @@ class CheckoutShippingValidationTests {
                                 """))
                 .andExpect(status().isNoContent());
     }
+
+    // The phone field is optional on both checkout pages, which send "" when it is left blank.
+    @Test
+    void blankOptionalPhoneIsAccepted() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(SessionAuth.USER_ID, 2L);
+        session.setAttribute(SessionAuth.ROLE, "CUSTOMER");
+        mvc.perform(post("/api/cart/items").session(session)
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"vehicleId\":1,\"optionIds\":[],\"quantity\":1}"))
+                .andExpect(status().isOk());
+        String checkoutId = mvc.perform(post("/api/checkout/start").session(session)
+                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()
+                .replaceAll(".*\"checkoutId\":\"([^\"]+)\".*", "$1");
+
+        mvc.perform(put("/api/checkout/{id}/shipping", checkoutId).session(session)
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"street":"1 Main St","city":"Toronto","province":"ON",
+                                 "country":"Canada","postalCode":"M3J 1P3","phone":""}
+                                """))
+                .andExpect(status().isNoContent());
+        mvc.perform(put("/api/checkout/{id}/shipping", checkoutId).session(session)
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"street":"1 Main St","city":"Toronto","province":"ON",
+                                 "country":"Canada","postalCode":"M3J 1P3","phone":"abc"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
 }

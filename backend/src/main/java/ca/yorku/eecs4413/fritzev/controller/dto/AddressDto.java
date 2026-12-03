@@ -14,5 +14,5 @@ public record AddressDto(
         @NotBlank @Size(max = 40) String province, 
         @Size(max = 40) String country, 
         @NotBlank @Pattern(regexp = "^[A-Za-z0-9 -]{3,12}$", message = "is not a valid postal code") String postalCode, 
-        @Pattern(regexp = "^[0-9+() -]{7,20}$", message = "is not a valid phone number") String phone) { 
+        @Pattern(regexp = "^$|^[0-9+() -]{7,20}$", message = "is not a valid phone number") String phone) {
 } 
