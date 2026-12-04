@@ -10,6 +10,7 @@ import java.util.*;
 
 import org.springframework.dao.DataIntegrityViolationException; 
 import org.springframework.stereotype.Service; 
+import org.springframework.transaction.annotation.Propagation; 
 import org.springframework.transaction.annotation.Transactional; 
 
 // M11 Test Drive Scheduler. Double booking is blocked twice: an explicit check here, 
@@ -21,15 +22,21 @@ public class TestDriveServiceImpl implements TestDriveService {
     private final TestDriveSlotDAO slotDAO; 
     private final TestDriveBookingDAO bookingDAO; 
     private final UserDAO userDAO; 
+    private final TestDriveSlotGenerator slotGenerator; 
 
-    public TestDriveServiceImpl(TestDriveSlotDAO slotDAO, TestDriveBookingDAO bookingDAO, UserDAO userDAO) { 
+    public TestDriveServiceImpl(TestDriveSlotDAO slotDAO, TestDriveBookingDAO bookingDAO, UserDAO userDAO, 
+                                TestDriveSlotGenerator slotGenerator) { 
         this.slotDAO = slotDAO; 
         this.bookingDAO = bookingDAO; 
         this.userDAO = userDAO; 
+        this.slotGenerator = slotGenerator; 
     } 
 
+    // Not in a read-only transaction: the generator may first create the day's slots in its own transaction. 
     @Override 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED) 
     public List<SlotDto> getAvailableSlots(Long vehicleId, DriveType type, LocalDate date) { 
+        slotGenerator.ensureSlots(vehicleId, type, date); 
         LocalDateTime from = date.atStartOfDay(); 
         LocalDateTime now = LocalDateTime.now(); 
         return slotDAO.findFreeSlots(vehicleId, type, from, from.plusDays(1)).stream() 

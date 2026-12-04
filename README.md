@@ -49,6 +49,17 @@ Mock payment (for demos): attempts 1 and 2 are approved, the 3rd is denied ("Cre
 
 To run against Supabase instead of H2, see [docs/deployment.md](docs/deployment.md).
 
+### Settings (environment variables)
+
+| Variable | Default | What it does |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | not set | Claude API key for the chatbot. Without it the chatbot replies with the offline stub. Never commit it |
+| `LLM_MODEL` | `claude-opus-5-5` | Claude model the chatbot uses |
+| `PAYMENT_PROVIDER` | `mock` | `mock` = the course's mock gateway (approve, approve, deny); `none` = every payment fails |
+| `CHECKOUT_ENABLED` | `true` | Cloud profile only: turns checkout off when `false` |
+| `TEST_DRIVE_ON_DEMAND_DAYS` | `14` in the cloud, off locally | Days ahead in which test-drive slots are created the first time a day is opened |
+| `TZ` | host default | `America/Toronto` in the cloud, so slot times follow store time |
+
 
 ## Run the tests
 
@@ -141,13 +152,13 @@ frontend/vercel.json   Vercel config for the front end (proxies /api to Render)
 | GET | `/api/vehicles/{id}/options`, POST `/api/vehicles/{id}/configuration` | 08 | done |
 | POST | `/api/calculators/loan` | 09 | done |
 | POST | `/api/vehicles/{id}/savings` | 20 | done |
-| POST | `/api/recommendations` | 10 | stub (D3, in progress) |
-| GET | `/api/vehicles/{id}/test-drive-slots?type&date`, POST/DELETE `/api/test-drives`, GET `/api/test-drives/mine` | 11 | implemented |
+| POST | `/api/recommendations` | 10 | implemented (smart matching on range, seats, budget, shape) |
+| GET | `/api/vehicles/{id}/test-drive-slots?type&date`, POST/DELETE `/api/test-drives`, GET `/api/test-drives/mine` | 11 | implemented (cloud creates slots on demand for 14 days) |
 | GET / POST / PATCH / DELETE | `/api/cart`, `/api/cart/items/{itemId}` | 12, 13 | implemented |
 | POST | `/api/checkout/start`, PUT `/{id}/shipping`, POST `/{id}/place-order` | 14 | implemented |
 | GET / POST | `/api/vehicles/{id}/reviews` | 15 | implemented |
 | POST | `/api/auth/register`, `/login`, `/logout`, GET `/api/auth/me`, GET `/api/auth/csrf` | 01-03 | implemented |
-| POST | `/api/chat` | 16 | stub (D3, in progress) |
+| POST | `/api/chat` | 16 | implemented (Claude when `ANTHROPIC_API_KEY` is set, offline stub otherwise) |
 | POST | `/api/events` | 18 | implemented |
 | GET | `/api/admin/reports/sales`, `/usage`, `/api/admin/dashboard` | 17-19 | implemented (admin only) |
 

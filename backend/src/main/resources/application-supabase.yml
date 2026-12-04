@@ -26,8 +26,11 @@ spring:
 
 fritzev:
   checkout:
-    # No live provider is configured; cloud checkout stays unavailable by default.
-    enabled: ${CHECKOUT_ENABLED:false}
+    # Checkout uses the payment adapter chosen by fritzev.payment.provider (the mock gateway by default).
+    enabled: ${CHECKOUT_ENABLED:true}
+  testdrive:
+    # Create the standard test-drive slots for any day in the next N days the first time it is opened (0 = off).
+    on-demand-days: ${TEST_DRIVE_ON_DEMAND_DAYS:14}
 
 server: 
   # Behind the cloud host's HTTPS proxy: trust X-Forwarded-* so redirects/cookies use https. 

@@ -21,3 +21,13 @@ services:
         value: never
       - key: CORS_ALLOWED_ORIGINS
         sync: false          # the Vercel URL, e.g. https://fritz-ev.vercel.app
+      - key: TZ
+        value: America/Toronto   # test-drive slots and "today" follow store time, not UTC
+      - key: PAYMENT_PROVIDER
+        value: mock              # the course's mock gateway: approve, approve, deny
+      - key: CHECKOUT_ENABLED
+        value: "true"
+      - key: TEST_DRIVE_ON_DEMAND_DAYS
+        value: "14"              # bookable window; slots are created the first time a day is opened
+      - key: ANTHROPIC_API_KEY
+        sync: false              # Claude API key for the chatbot; without it the chatbot answers with the offline stub
