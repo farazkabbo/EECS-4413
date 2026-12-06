@@ -3,6 +3,7 @@ import { getMyOrders } from '../api/orders.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { formatPrice } from '../utils/format.js'
+import PriceBreakdown from '../components/ui/PriceBreakdown.jsx'
 import ErrorMessage from '../components/ui/ErrorMessage.jsx'
 import Spinner from '../components/ui/Spinner.jsx'
 
@@ -38,7 +39,7 @@ export default function OrdersPage() {
                 <p className="text-sm text-slate-600">Purchased {new Date(order.createdAt).toLocaleString()}</p>
               </div>
               <div className="text-right">
-                <p className="font-semibold">{formatPrice(order.total)}</p>
+                <PriceBreakdown subtotal={order.subtotal} tax={order.tax} total={order.total} className="text-sm" />
                 <p className="text-sm text-green-700">{order.status}</p>
               </div>
             </div>
