@@ -34,6 +34,7 @@ public class CheckoutServiceImpl implements CheckoutService {
     private final VisitEventDAO visitEventDAO;
     private final CheckoutRecordDAO checkoutDAO;
     private final ConfiguratorService configuratorService;
+    private final TaxPolicy taxPolicy;
 
     @Value("${fritzev.checkout.enabled:true}")
     private boolean checkoutEnabled;
@@ -41,7 +42,9 @@ public class CheckoutServiceImpl implements CheckoutService {
     public CheckoutServiceImpl(OrderDAO orderDAO, VehicleDAO vehicleDAO, CartService cartService,
                                PaymentGateway paymentGateway, CartDAO cartDAO, UserDAO userDAO,
                                AccountService accountService, VisitEventDAO visitEventDAO,
-                               CheckoutRecordDAO checkoutDAO, ConfiguratorService configuratorService) {
+                               CheckoutRecordDAO checkoutDAO, ConfiguratorService configuratorService,
+                               TaxPolicy taxPolicy) {
+        this.taxPolicy = taxPolicy;
         this.orderDAO = orderDAO;
         this.vehicleDAO = vehicleDAO;
         this.cartService = cartService;
@@ -180,7 +183,9 @@ public class CheckoutServiceImpl implements CheckoutService {
             throw new ConflictException("Cart total changed; start checkout again to review the total");
         }
 
-        PaymentResult payment = paymentGateway.authorize(card, total);
+        // total is the pre-tax subtotal the customer reviewed; the card is charged that plus sales tax.
+        BigDecimal charged = taxPolicy.totalWithTax(total);
+        PaymentResult payment = paymentGateway.authorize(card, charged);
         if (!payment.approved()) {
             checkout.setStatus(CheckoutStatus.PAYMENT_DECLINED);
             checkout.setUpdatedAt(LocalDateTime.now());
@@ -191,7 +196,7 @@ public class CheckoutServiceImpl implements CheckoutService {
         Order order = new Order();
         order.setUser(userDAO.getReferenceById(userId));
         order.setStatus(OrderStatus.COMPLETED);
-        order.setTotal(total);
+        order.setTotal(charged);
         order.setCheckoutId(checkoutId);
         order.setShipStreet(checkout.getShipStreet());
         order.setShipCity(checkout.getShipCity());

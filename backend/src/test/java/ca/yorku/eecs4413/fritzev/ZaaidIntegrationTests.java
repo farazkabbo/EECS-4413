@@ -126,7 +126,11 @@ class ZaaidIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].items[0].vehicleId").value(5))
                 .andExpect(jsonPath("$[0].items[0].title").value("Kia EV6"))
-                .andExpect(jsonPath("$[0].items[0].quantity").value(1));
+                .andExpect(jsonPath("$[0].items[0].quantity").value(1))
+                // Kia EV6 $59,995.00 + 13% HST $7,799.35: the order records what the card was charged
+                .andExpect(jsonPath("$[0].subtotal").value(59995.00))
+                .andExpect(jsonPath("$[0].tax").value(7799.35))
+                .andExpect(jsonPath("$[0].total").value(67794.35));
         mvc.perform(post("/api/checkout/{id}/place-order", checkoutId).session(session) 
                         .with(SecurityMockMvcRequestPostProcessors.csrf()) 
                         .contentType(MediaType.APPLICATION_JSON).content(card())) 
@@ -147,7 +151,11 @@ class ZaaidIntegrationTests {
                         .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.priceChanged").value(true))
-                .andExpect(jsonPath("$.cart.total").value(55990.00))
+                .andExpect(jsonPath("$.cart.subtotal").value(55990.00))
+                .andExpect(jsonPath("$.cart.taxLabel").value("HST"))
+                .andExpect(jsonPath("$.cart.tax").value(7278.70))
+                .andExpect(jsonPath("$.cart.total").value(63268.70))
+                .andExpect(jsonPath("$.cart.itemCount").value(1))
                 .andReturn().getResponse().getContentAsString();
         String checkoutId = body.replaceAll(".*\\\"checkoutId\\\":\\\"([^\\\"]+)\\\".*", "$1");
         String address = "{\"street\":\"1 Main St\",\"city\":\"Toronto\",\"province\":\"ON\","
