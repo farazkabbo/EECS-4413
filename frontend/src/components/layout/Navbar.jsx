@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom' 
-import { useAuth } from '../../context/AuthContext.jsx' 
+import { useAuth } from '../../context/AuthContext.jsx'
+import { useCartCount } from '../../hooks/useCartCount.js'
 
 const links = [ 
   { to: '/vehicles', label: 'Vehicles' }, 
@@ -10,7 +11,8 @@ const links = [
 ] 
 
 export default function Navbar() { 
-  const { user, logout, isAdmin } = useAuth() 
+  const { user, logout, isAdmin } = useAuth()
+  const cartCount = useCartCount(user?.id)
   const linkClass = ({ isActive }) => 
     `rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-brand text-white' : 'text-slate-700 hover:bg-slate-100'}` 
 
@@ -23,7 +25,16 @@ export default function Navbar() {
         ))} 
         {isAdmin && <NavLink to="/admin" className={linkClass}>Admin</NavLink>} 
         <div className="ml-auto flex items-center gap-2"> 
-          <NavLink to="/cart" className={linkClass}>Cart</NavLink> 
+          <NavLink to="/cart" className={linkClass} aria-label={cartCount ? `Cart, ${cartCount} item${cartCount === 1 ? '' : 's'}` : 'Cart'}>
+            <span className="flex items-center gap-1.5">
+              Cart
+              {cartCount > 0 && (
+                <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-xs font-bold leading-5 text-slate-900">
+                  {cartCount > 99 ? '99+' : cartCount}
+                </span>
+              )}
+            </span>
+          </NavLink>
           {user ? ( 
             <>
               <NavLink to="/orders" className={linkClass}>My purchases</NavLink>
