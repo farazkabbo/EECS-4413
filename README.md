@@ -3,7 +3,7 @@
 Web store for new and pre-owned electric vehicles.
 Team: Tamjeed, Zaaid, Mohammed, Ronak.
 
-Live site: https://fritz-ev-web.onrender.com | API: https://fritz-ev-api.onrender.com | Design: [Figma](https://www.figma.com/design/qcv0daGnau3Luha1300vS5)
+Live site: https://eecs-4413.vercel.app/vehicles | Backend API: https://fritz-ev-api.onrender.com | Design: [Figma](https://www.figma.com/design/qcv0daGnau3Luha1300vS5)
 
 | Layer | Tech |
 |---|---|
