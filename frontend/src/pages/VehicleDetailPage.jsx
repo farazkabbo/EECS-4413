@@ -7,6 +7,7 @@ import ErrorMessage from '../components/ui/ErrorMessage.jsx'
 import { formatKm, formatPrice, titleCase, vehicleTitle } from '../utils/format.js' 
 import { addToCart } from '../api/cart.js' 
 import VehicleReviews from '../components/vehicles/VehicleReviews.jsx'
+import VehicleImage from '../components/vehicles/VehicleImage.jsx'
 
 // UC-06 View Vehicle Details. Teammates plug their features in here: 
 export default function VehicleDetailPage() { 
@@ -34,7 +35,7 @@ export default function VehicleDetailPage() {
   return ( 
     <div className="grid gap-8 lg:grid-cols-3"> 
       <div className="space-y-6 lg:col-span-2"> 
-        <div className="flex aspect-video items-center justify-center rounded-xl bg-slate-200 text-slate-500">{v.brand} {v.model}</div> 
+        <VehicleImage vehicle={v} className="rounded-xl" />
         <div> 
           <h1 className="text-3xl font-bold">{vehicleTitle(v)}</h1> 
           <p className="mt-2 text-slate-600">{v.description}</p> 
