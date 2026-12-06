@@ -56,6 +56,7 @@ To run against Supabase instead of H2, see [docs/deployment.md](docs/deployment.
 | `ANTHROPIC_API_KEY` | not set | Claude API key for the chatbot. Without it the chatbot replies with the offline stub. Never commit it |
 | `LLM_MODEL` | `claude-opus-5-5` | Claude model the chatbot uses |
 | `PAYMENT_PROVIDER` | `mock` | `mock` = the course's mock gateway (approve, approve, deny); `none` = every payment fails |
+| `TAX_RATE` / `TAX_LABEL` | `0.13` / `HST` | Sales tax added to the cart and charged at checkout (Ontario HST). `0` turns tax off |
 | `CHECKOUT_ENABLED` | `true` | Cloud profile only: turns checkout off when `false` |
 | `TEST_DRIVE_ON_DEMAND_DAYS` | `14` in the cloud, off locally | Days ahead in which test-drive slots are created the first time a day is opened |
 | `TZ` | host default | `America/Toronto` in the cloud, so slot times follow store time |
