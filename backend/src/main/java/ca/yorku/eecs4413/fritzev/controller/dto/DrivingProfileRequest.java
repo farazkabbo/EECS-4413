@@ -13,5 +13,7 @@ public record DrivingProfileRequest(
         boolean homeCharging, 
         @Min(1) @Max(9) Integer seatsNeeded, 
         @DecimalMin("0") BigDecimal maxBudget, 
-        Shape preferredShape) { 
+        Shape preferredShape,
+        // Optional free text ("I tow a small trailer", "mostly city driving") that Claude takes into account.
+        @Size(max = 300) String notes) {
 } 

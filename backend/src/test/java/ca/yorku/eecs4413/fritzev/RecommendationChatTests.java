@@ -31,7 +31,17 @@ class RecommendationChatTests {
                 .andExpect(jsonPath("$", hasSize(3)))
                 .andExpect(jsonPath("$[*].vehicle.status", everyItem(is("AVAILABLE"))))
                 .andExpect(jsonPath("$[*].score", everyItem(allOf(greaterThanOrEqualTo(0), lessThanOrEqualTo(100)))))
-                .andExpect(jsonPath("$[0].reason", not(isEmptyOrNullString())));
+                .andExpect(jsonPath("$[0].reason", not(isEmptyOrNullString())))
+                // tests run without an API key, so the offline stub is used and the rules rank the vehicles
+                .andExpect(jsonPath("$[*].source", everyItem(is("rules"))));
+    }
+
+    @Test
+    void recommendationNotesAreLimitedTo300Characters() throws Exception {
+        mvc.perform(post("/api/recommendations").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dailyCommuteKm\":40,\"homeCharging\":true,\"notes\":\"" + "x".repeat(301) + "\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
