@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getCart, updateCartItem, removeCartItem } from '../api/cart.js'
 import { formatPrice } from '../utils/format.js'
+import PriceBreakdown from '../components/ui/PriceBreakdown.jsx'
 
 export default function CartPage() {
   const [cart, setCart] = useState(null)
@@ -96,8 +97,8 @@ export default function CartPage() {
             </div>
           ))}
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-slate-900 p-5 text-white">
-            <strong>Total</strong>
-            <strong>{formatPrice(cart.total)}</strong>
+            <PriceBreakdown subtotal={cart.subtotal} tax={cart.tax} total={cart.total}
+              taxLabel={cart.taxLabel} taxRate={cart.taxRate} className="min-w-64" />
             {hasUnavailableItems ? (
               <button disabled className="rounded bg-white/50 px-4 py-2 font-semibold text-slate-700">Checkout unavailable</button>
             ) : (

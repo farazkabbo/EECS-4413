@@ -3,7 +3,8 @@ package ca.yorku.eecs4413.fritzev.service.cart;
 import ca.yorku.eecs4413.fritzev.controller.dto.*; 
 import ca.yorku.eecs4413.fritzev.dao.*; 
 import ca.yorku.eecs4413.fritzev.domain.*; 
-import ca.yorku.eecs4413.fritzev.exception.*; 
+import ca.yorku.eecs4413.fritzev.exception.*;
+import ca.yorku.eecs4413.fritzev.service.order.TaxPolicy;
 
 import java.math.BigDecimal; 
 import java.time.*; 
@@ -22,7 +23,11 @@ public class CartServiceImpl implements CartService {
     private final UserDAO userDAO; 
     private final ca.yorku.eecs4413.fritzev.service.configurator.ConfiguratorService configuratorService; 
 
-    public CartServiceImpl(CartDAO cartDAO, CartItemDAO cartItemDAO, VehicleDAO vehicleDAO, UserDAO userDAO, ca.yorku.eecs4413.fritzev.service.configurator.ConfiguratorService configuratorService) { 
+    private final TaxPolicy taxPolicy;
+
+    public CartServiceImpl(CartDAO cartDAO, CartItemDAO cartItemDAO, VehicleDAO vehicleDAO, UserDAO userDAO, ca.yorku.eecs4413.fritzev.service.configurator.ConfiguratorService configuratorService,
+                           TaxPolicy taxPolicy) {
+        this.taxPolicy = taxPolicy;
         this.cartDAO = cartDAO; 
         this.cartItemDAO = cartItemDAO; 
         this.vehicleDAO = vehicleDAO; 
@@ -167,7 +172,8 @@ public class CartServiceImpl implements CartService {
             return new CartLineDto(i.getId(), i.getVehicle().getId(), title, options, i.getQuantity(),
                     currentPrice, line, priceChanged, available);
         }).toList(); 
-        BigDecimal total = lines.stream().map(CartLineDto::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add); 
-        return new CartDto(cart.getId(), lines, total); 
+        BigDecimal subtotal = lines.stream().map(CartLineDto::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new CartDto(cart.getId(), lines, subtotal, taxPolicy.label(), taxPolicy.rate(),
+                taxPolicy.taxOn(subtotal), taxPolicy.totalWithTax(subtotal));
     } 
 } 

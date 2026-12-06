@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom' 
+import VehicleImage from './VehicleImage.jsx'
 import { formatKm, formatPrice, titleCase, vehicleTitle } from '../../utils/format.js' 
 
 export default function VehicleCard({ vehicle: v }) { 
@@ -6,10 +7,7 @@ export default function VehicleCard({ vehicle: v }) {
   return ( 
     <Link to={`/vehicles/${v.id}`} 
           className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"> 
-      <div className="flex aspect-video items-center justify-center bg-slate-100 text-slate-400"> 
-        {/* TODO(D3): real images under frontend/public/images/vehicles */} 
-        <span className="text-sm">{v.brand} {v.model}</span> 
-      </div> 
+      <VehicleImage vehicle={v} className="transition group-hover:opacity-90" />
       <div className="flex flex-1 flex-col gap-1 p-4"> 
         <div className="flex items-center gap-2 text-xs"> 
           <span className="rounded bg-slate-100 px-2 py-0.5">{titleCase(v.condition)}</span> 

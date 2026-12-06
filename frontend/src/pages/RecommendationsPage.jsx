@@ -5,6 +5,7 @@ import { getVehicleShapes } from '../api/vehicles.js'
 import { useApi } from '../hooks/useApi.js'
 import ErrorMessage from '../components/ui/ErrorMessage.jsx'
 import Spinner from '../components/ui/Spinner.jsx'
+import VehicleImage from '../components/vehicles/VehicleImage.jsx'
 import { formatPrice, vehicleTitle } from '../utils/format.js'
 
 const fieldClass = 'mt-1 w-full rounded-md border border-slate-300 px-3 py-2'
@@ -30,6 +31,7 @@ export default function RecommendationsPage() {
         seatsNeeded: seatsNeeded ? Number(seatsNeeded) : null,
         maxBudget: maxBudget ? Number(maxBudget) : null,
         preferredShape: form.get('preferredShape') || null,
+        notes: form.get('notes')?.trim() || null,
       })
       setResults(matches)
     } catch (requestError) {
@@ -44,7 +46,8 @@ export default function RecommendationsPage() {
       <header>
         <h1 className="text-3xl font-bold">Find your EV match</h1>
         <p className="mt-1 text-slate-600">
-          Tell us how you drive. We rank available vehicles by commute range, seating, budget, and body shape.
+          Tell us how you drive. We score every available vehicle on commute range, seating, budget and body shape,
+          then Claude, our AI assistant, picks your best matches and explains why.
         </p>
       </header>
 
@@ -70,6 +73,10 @@ export default function RecommendationsPage() {
             {(shapes ?? []).map((shape) => <option key={shape} value={shape}>{shape.toLowerCase()}</option>)}
           </select>
         </label>
+        <label className="text-sm font-medium sm:col-span-2 lg:col-span-3">Anything else we should know? (optional)
+          <textarea className={fieldClass} name="notes" rows="2" maxLength="300"
+                    placeholder="For example: I tow a small trailer, I mostly drive in the city, I want the cheapest option" />
+        </label>
         <label className="flex items-center gap-2 self-end pb-2 text-sm">
           <input type="checkbox" name="homeCharging" defaultChecked />
           I can charge at home
@@ -84,7 +91,11 @@ export default function RecommendationsPage() {
 
       <ErrorMessage error={shapesError} />
       {error && <ErrorMessage error={error} />}
-      {busy && <Spinner />}
+      {busy && (
+        <div className="flex items-center gap-3 text-sm text-slate-600" role="status">
+          <Spinner /> Finding your matches. This can take up to 20 seconds.
+        </div>
+      )}
       {results && results.length === 0 && (
         <p className="rounded-lg bg-slate-50 p-5 text-slate-600">
           No vehicles are currently available to match this profile.
@@ -95,10 +106,19 @@ export default function RecommendationsPage() {
           <h2 className="text-xl font-semibold">Your best matches</h2>
           <ol className="space-y-3">
             {results.map((match, index) => (
-              <li key={match.vehicle.id} className="rounded-xl border border-slate-200 bg-white p-5">
+              <li key={match.vehicle.id} className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row">
+                <Link to={`/vehicles/${match.vehicle.id}`} className="shrink-0 sm:w-48">
+                  <VehicleImage vehicle={match.vehicle} className="rounded-lg" />
+                </Link>
+                <div className="flex-1">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-brand">Match #{index + 1} · {match.score}/100</p>
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-brand">
+                      Match #{index + 1} · {match.score}/100
+                      {match.source === 'claude'
+                        ? <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">Picked by Claude</span>
+                        : <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Rule-based match</span>}
+                    </p>
                     <h3 className="mt-1 text-lg font-semibold">{vehicleTitle(match.vehicle)}</h3>
                     <p className="mt-1 text-sm text-slate-600">{match.reason}</p>
                   </div>
@@ -112,6 +132,7 @@ export default function RecommendationsPage() {
                   <span>{match.vehicle.rangeKm} km range</span>
                   <span>{match.vehicle.condition.toLowerCase()}</span>
                   <span>{match.vehicle.shape.toLowerCase()}</span>
+                </div>
                 </div>
               </li>
             ))}

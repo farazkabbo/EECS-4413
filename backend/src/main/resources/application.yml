@@ -47,7 +47,11 @@ app:
     default-limit: 6 
 
 fritzev: 
-  grid-co2-kg-per-kwh: ${GRID_CO2_KG_PER_KWH:0.03} 
+  grid-co2-kg-per-kwh: ${GRID_CO2_KG_PER_KWH:0.03}
+  tax:
+    # Sales tax added to the cart and charged at checkout (Ontario HST by default)
+    rate: ${TAX_RATE:0.13}
+    label: ${TAX_LABEL:HST}
   payment:
     # mock = the course's deterministic mock gateway (approve, approve, deny); none = every payment fails
     provider: ${PAYMENT_PROVIDER:mock}

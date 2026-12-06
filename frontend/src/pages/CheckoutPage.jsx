@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { confirmShipping, placeOrder, startCheckout } from '../api/cart.js'
 import { formatPrice } from '../utils/format.js'
+import PriceBreakdown from '../components/ui/PriceBreakdown.jsx'
 
 const addressFields = [
   ['street', 'Street address', true],
@@ -148,7 +149,8 @@ export default function CheckoutPage() {
             <span>{formatPrice(item.lineTotal)}</span>
           </div>
         ))}
-        <p className="mt-4 text-right text-xl font-bold">{formatPrice(state.cart.total)}</p>
+        <PriceBreakdown subtotal={state.cart.subtotal} tax={state.cart.tax} total={state.cart.total}
+          taxLabel={state.cart.taxLabel} taxRate={state.cart.taxRate} className="ml-auto mt-4 max-w-sm text-lg" />
         {state.priceChanged && (
           <p role="alert" className="mt-3 rounded bg-amber-50 p-3 text-sm text-amber-900">
             A vehicle or option price changed since it was added. Review the updated total and accept it below.

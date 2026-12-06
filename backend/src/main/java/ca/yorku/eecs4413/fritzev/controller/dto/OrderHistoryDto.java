@@ -10,12 +10,21 @@ import java.util.List;
 public record OrderHistoryDto(
         Long orderId,
         String status,
+        BigDecimal subtotal,
+        BigDecimal tax,
         BigDecimal total,
         LocalDateTime createdAt,
         List<OrderLineDto> items) {
 
+    // The order stores what was charged; the subtotal is the sum of its lines and tax is the difference
+    // (zero for orders placed before tax was added).
     public static OrderHistoryDto from(Order order) {
-        return new OrderHistoryDto(order.getId(), order.getStatus().name(), order.getTotal(),
-                order.getCreatedAt(), order.getItems().stream().map(OrderLineDto::from).toList());
+        List<OrderLineDto> lines = order.getItems().stream().map(OrderLineDto::from).toList();
+        BigDecimal subtotal = lines.stream()
+                .map(line -> line.unitPrice().multiply(BigDecimal.valueOf(line.quantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal tax = order.getTotal().subtract(subtotal).max(BigDecimal.ZERO);
+        return new OrderHistoryDto(order.getId(), order.getStatus().name(), subtotal, tax, order.getTotal(),
+                order.getCreatedAt(), lines);
     }
 }
